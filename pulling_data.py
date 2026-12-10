@@ -27,7 +27,7 @@ def get_patients_to_fax(cursor):
         s1.status,
         i.medical_records_auth_link,
         c2.contact_id as patient_contact_id,
-
+        i.affected_side,
         -- ----------------------------------------------------------------
         -- Eligibility-filter columns (added for fax-blast restriction).
         -- These are consumed by apply_eligibility_filter() in
@@ -96,7 +96,8 @@ def get_patients_to_fax(cursor):
         c2.state,
         c2.zip_code,
         i.product,
-        i.medical_records_auth_link
+        i.medical_records_auth_link,
+        i.affected_side
         -- The new non-aggregate columns (s1.created_at, c1.created_at,
         -- c2.created_at) do NOT need to be listed here: story_fresh.story_id
         -- and contacts_fresh.contact_id are primary keys and already in the

@@ -229,7 +229,7 @@ def patient_record_dictionary(record):
         'First Name': record[3],
         'Last Name': record[4],
         'DOB': record[5],
-        'Product': record[6],
+        'Product': normalize_product(record[6]),
         'Phone Number': record[7],
         'Patient Email': record[8],
         'Address': record[9],
@@ -243,7 +243,9 @@ def patient_record_dictionary(record):
         'Status': record[17],
         'AuthorizationPDFLink': record[18],
         'Patient Contact ID': cleaned_patient_contact_id,
+        'Affected Side': normalize_affected_side(record[20])
     }
+    print(patient)
     return patient
 
 def calculate_template_number(creation_timestamp, status):
@@ -368,6 +370,17 @@ def generate_name(first_name, last_name):
     last = " ".join(word.capitalize() for word in last_name.strip().split())
     return f"{first} {last}".strip()
 
+def normalize_product(raw):
+    """'MotusHand', 'Motus Hand', 'hand' -> 'Motus Hand'; same for Foot. Blank/unknown -> ''."""
+    if raw is None:
+        return ''
+    s = re.sub(r'[^a-z]', '', str(raw).lower())
+    if 'hand' in s:
+        return 'Motus Hand'
+    if 'foot' in s:
+        return 'Motus Foot'
+    return ''
+
 def generate_authorization_pdf(patient, folder, template_path, drive_service, pdf_counter):
     path = os.path.join(folder, f"AuthorizationDocument_{patient['First Name']}{patient['Last Name']}.pdf")
     patient_name = generate_name(patient['First Name'], patient['Last Name'])
@@ -420,22 +433,22 @@ def create_folder(email_folder_path):
     log(f"[FOLDER] Created blank folder: {email_folder_path}")
     return email_folder_path
 
+def normalize_product(raw):
+    """'MotusHand', 'Motus Hand', 'hand' -> 'Motus Hand'; same for Foot. Blank/unknown -> ''."""
+    if raw is None:
+        return ''
+    s = re.sub(r'[^a-z]', '', str(raw).lower())
+    if 'hand' in s:
+        return 'Motus Hand'
+    if 'foot' in s:
+        return 'Motus Foot'
+    return ''
+
 def generate_autofilled_prescription(patient, patient_master_folder_path, autofilled_prescription_template, pdf_counter):
     patient_full_name = patient['First Name'] + patient['Last Name']
-    hand = patient['Product'] == "Motus Hand"
-    foot = patient['Product'] == "Motus Foot"
-    log(f"[PRESCRIPTION] Generating prescription for: {patient_full_name} | Product: {patient['Product']} | Hand: {hand} | Foot: {foot}")
-
-    if patient['DOB']:
-        birth_month = patient['DOB'].strftime('%m')
-        birth_day = patient['DOB'].strftime('%d')
-        birth_year = patient['DOB'].strftime('%Y')
-    else:
-        birth_month = ''
-        birth_day = ''
-        birth_year = ''
-        log(f"[PRESCRIPTION] WARNING: DOB missing for {patient_full_name}, birth fields will be blank.")
-
+    product = patient['Product']
+    log(f"[PRESCRIPTION] Generating prescription for: {patient_full_name} | Product: {patient['Product']}")
+    
     doctor_contact_id = patient['Doctor Contact ID']
     if doctor_contact_id is None:
         log(f"[PRESCRIPTION] WARNING: Doctor Contact ID missing/invalid for {patient_full_name}, field will be blank.")
@@ -454,12 +467,10 @@ def generate_autofilled_prescription(patient, patient_master_folder_path, autofi
         'State': patient['State'],
         'Zipcode': patient['Zipcode'],
         'Phone Number': patient['Phone Number'],
-        'Birth Month': birth_month,
-        'Birth Day': birth_day,
-        'Birth Year': birth_year,
-        'Foot Product': "Yes" if foot else "Off",
-        'Hand Product': "Yes" if hand else "Off",
-        'Med Note': 'I am ordering the Motus Hand / Foot Rehabilitation System, a robotic based neuro-rehabilitation therapy system for use at home. My patient would functionally benefit from the active assistance and neuromuscular re-education to improve their active and passive range of motion, reduce tone, and increase strength. Additionally, it would improve fine and gross motor functions to assist in eating, dressing, walking and other activities of daily living.',
+        'DOB': patient['DOB'].strftime('%m/%d/%Y') if patient['DOB'] else '',
+        'Product': product,
+        'AffectedSide': patient['Affected Side'],
+        'Date': datetime.datetime.now().strftime('%m/%d/%Y'),
         'DoctorContactID': doctor_contact_id_value,
         'OutgoingFaxNumber': patient['Prim Doc Fax'],
     })
@@ -467,6 +478,19 @@ def generate_autofilled_prescription(patient, patient_master_folder_path, autofi
     pdf_counter += 1
     log(f"[PRESCRIPTION] Saved to: {prescription_pdf_path} | PDF counter now: {pdf_counter}")
     return pdf_counter
+
+def normalize_affected_side(raw):
+    """Free-text affected_side -> 'Left' / 'Right' / 'Bilateral'; anything else -> ''."""
+    if raw is None:
+        return ''
+    s = re.sub(r'[^a-z]', '', str(raw).lower())
+    if s.startswith('righ'):
+        return 'Right'
+    if s.startswith('lef') or s == 'let':
+        return 'Left'
+    if s.startswith('bilat') or s == 'both':
+        return 'Bilateral'
+    return ''
 
 def generate_request_doc(patient, doc_folder_path, request_template, pdf_counter):
     doc_name = generate_name(patient['Prim Doc First Name'], patient['Prim Doc Last Name'])
@@ -578,27 +602,21 @@ def clean_doctor_contact_id(raw_value):
     """
     if raw_value is None:
         return None
-
     try:
         if pd.isna(raw_value):
             return None
     except (TypeError, ValueError):
         pass
-
     s = str(raw_value).strip()
     if s == '' or s.lower() in NA_PATTERNS:
         return None
-
     s = re.sub(r'\.0+$', '', s)
-
     try:
         value = int(s)
     except ValueError:
         return None
-
     if value <= 0:
         return None
-
     return value
 
 def send_completion_sms(total_time_seconds, total_patients, total_pdfs):
