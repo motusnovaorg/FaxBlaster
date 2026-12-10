@@ -82,20 +82,17 @@ autofilled_prescription.create_textbox("State", 1, 84, 332, 115)
 autofilled_prescription.create_textbox("Zipcode", 1, 227, 332, 70)
 autofilled_prescription.create_textbox("Phone Number", 1, 420, 332, 130)
 autofilled_prescription.create_textbox("DOB", 1, 390, 360, 91, font_size=12, alignment=0)
-autofilled_prescription.create_textbox("Med Note", 1, 60, 665, width=495, height=65, font_size=8, alignment=0)
-autofilled_prescription.create_checkbox("Foot Product", 1, 272, 575)
-autofilled_prescription.create_checkbox("Hand Product", 1, 272, 590)
-autofilled_prescription.create_textbox("DoctorContactID", 1, 520, 93.5, 100, font_size=7, alignment=0)
-autofilled_prescription.create_textbox("OutgoingFaxNumber", 1, 530, 104.25, 100, font_size=7, alignment=0)
+autofilled_prescription.create_textbox("Product", 1, 185, 628, 91)
+autofilled_prescription.create_textbox("AffectedSide", 1, 375, 628, 91)
+autofilled_prescription.create_textbox("Date", 1, 75, 700, 91)
+autofilled_prescription.create_textbox("DoctorContactID", 1, 512, 94, 100, font_size=7, alignment=0)
+autofilled_prescription.create_textbox("OutgoingFaxNumber", 1, 525, 106, 100, font_size=7, alignment=0)
 
 autofilled_prescription.save_pdf(TEXTBOX_TEMPLATE)
 print(f"Template with textboxes saved to: {TEXTBOX_TEMPLATE}")
 
 # ── Step 2: Fill with fake data ────────────────────────────────────────────────
 print("\nStep 2: Filling template with fake data...")
-birth_month = "03"
-birth_day   = "13"
-birth_year  = "1978"
 
 fake_data = {
     "FirstName": "Divyesh",
@@ -105,10 +102,10 @@ fake_data = {
     "State": "GA",
     "Zipcode": "30308",
     "Phone Number": "4045551234",
-    "DOB": f"{int(birth_month):02d}/{int(birth_day):02d}/{int(birth_year):04d}",
-    "Med Note": 'I am ordering the Motus Hand / Foot Rehabilitation System, a robotic based neuro-rehabilitation therapy system for use at home. My patient would functionally benefit from the active assistance and neuromuscular re-education to improve their active and passive range of motion, reduce tone, and increase strength. Additionally, it would improve fine and gross motor functions to assist in eating, dressing, walking and other activities of daily living.',
-    "Foot Product": "True",
-    "Hand Product": "False",
+    "DOB": "15/02/2026",
+    "Product": "Motus Hand",
+    "AffectedSide": "Left",
+    "Date": "12/10/2026",
     "DoctorContactID": "123456789",
     "OutgoingFaxNumber": "123456789"
 }
